@@ -117,6 +117,24 @@ function start<DragType extends AllDragTypes>({
 	function onUpdateEvent(event: DragEvent) {
 		const input: Input = getInput(event);
 
+		// When a scroll occurs during a drag (e.g., horizontal mouse wheel),
+		// the content underneath the honey pot shifts but the pointer position
+		// stays the same. This causes the drop target hierarchy to change
+		// rapidly, resulting in visual jitter/trembling (GitHub issue #229).
+		// Fix: if the event target is the honey pot and the pointer has not moved,
+		// skip the drop target recalculation to avoid scroll-induced jitter.
+		if (
+			isHoneyPotElement(event.target) &&
+			input.clientX === state.current.input.clientX &&
+			input.clientY === state.current.input.clientY
+		) {
+			// Preserve existing drop behavior
+			if (state.current.dropTargets.length) {
+				event.preventDefault();
+			}
+			return;
+		}
+
 		// If we are over the honey pot, we need to get the element
 		// that the user would have been over if not for the honey pot
 		const target = isHoneyPotElement(event.target)
